@@ -1,0 +1,41 @@
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# act (agent task tracker, per-machine state)
+.act/
+
+# ask (per-machine inbox state)
+.ask/
+
+# plugin-release-kit checkout for the verify-release CI job (never committed)
+_kit/
+
+# Claude Code worktrees + harness state
+.claude/worktrees/
+.claude/scheduled_tasks.lock
+.claude/settings.json
+.claude/settings.local.json
+
+# Agent-internal session state (do not publish)
+docs/session-handoff.md
+docs/harness-neutrality-audit.md
+docs/codex-smoke-report.md
+
+# Operator-workflow artifacts — how reach was built, not what a contributor
+# consumes. Version-named brief/plan working drafts and an internal resolved
+# design-decision record (referenced only by brief-v3, never by a shipped
+# surface). Kept on disk for dev; absent from public clones. The consumer-facing
+# reference material lives under skills/reach/references/.
+docs/brief-v3.md
+docs/plan-v2.md
+docs/design-arbitrary-api-channels.md
+
+# Dev-agent orientation — build-side content (tracker workflow, branch policy,
+# personal skill paths). Load-bearing for development in this checkout; a public
+# clone should inherit zero of it. Stays on disk here, absent from clones.
+CLAUDE.md
+
+# Scope-review revised drafts pending review (operator-workflow artifact)
+*.revised.md

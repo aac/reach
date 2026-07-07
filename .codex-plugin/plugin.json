@@ -1,0 +1,34 @@
+{
+  "name": "reach",
+  "description": "Use when an agent needs to page or notify a recipient through one of the channels the user has set up — SMS, email, push, chat, anything — guided by the user's standing preferences and any in-session override. The agent reads a per-user registry of channels, recipient descriptors, and preferences, picks a channel per recipient, and invokes via the channel's call shape. Delivers payloads of any shape — messages, URLs, files, notifications. Supports multi-recipient sends, team fan-out, and ephemeral recipients minted on-the-fly. Pair with any structured-input surface the agent has minted elsewhere when a reply path is needed. Use when running autonomously (cron, dispatched orchestration, CI job) and the recipient isn't at chat, or when an interactive session needs to ship something through a specific channel.",
+  "version": "0.3.1",
+  "author": {
+    "name": "Andrew Cove"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "agent",
+    "skill",
+    "notification",
+    "messaging",
+    "channels",
+    "paging",
+    "codex"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "reach",
+    "shortDescription": "Page people through configured channels.",
+    "longDescription": "Reach lets Codex agents notify a human or recipient through user-configured channels such as SMS, email, push, or chat, guided by standing preferences and in-session overrides.",
+    "developerName": "Andrew Cove",
+    "category": "Productivity",
+    "capabilities": [
+      "Skills"
+    ],
+    "defaultPrompt": [
+      "Use reach to notify me when this finishes.",
+      "Send this update through my preferred channel.",
+      "Page the right recipient with this payload."
+    ]
+  }
+}

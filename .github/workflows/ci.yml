@@ -1,0 +1,176 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-markdown:
+    name: Lint markdown
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run markdownlint
+        uses: DavidAnson/markdownlint-cli2-action@v19
+        with:
+          globs: "**/*.md"
+
+  validate-plugin-manifests:
+    name: Validate plugin manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate JSON and required fields
+        run: |
+          set -euo pipefail
+          failed=0
+
+          for manifest in .claude-plugin/plugin.json .codex-plugin/plugin.json; do
+            echo "--- Validating $manifest ---"
+
+            # Check file exists
+            if [ ! -f "$manifest" ]; then
+              echo "FAIL: $manifest not found"
+              failed=1
+              continue
+            fi
+
+            # Check valid JSON
+            if ! python3 -c "import json, sys; json.load(open(sys.argv[1]))" "$manifest"; then
+              echo "FAIL: $manifest is not valid JSON"
+              failed=1
+              continue
+            fi
+
+            # Check required fields: name, description, version
+            for field in name description version; do
+              value=$(python3 -c "import json, sys; d=json.load(open(sys.argv[1])); print(d.get('$field', ''))" "$manifest")
+              if [ -z "$value" ]; then
+                echo "FAIL: $manifest missing required field '$field'"
+                failed=1
+              else
+                echo "  $field: $value"
+              fi
+            done
+          done
+
+          # Check version lockstep between the two manifests
+          echo ""
+          echo "--- Checking version lockstep ---"
+          v_claude=$(python3 -c "import json; print(json.load(open('.claude-plugin/plugin.json'))['version'])")
+          v_codex=$(python3 -c "import json; print(json.load(open('.codex-plugin/plugin.json'))['version'])")
+
+          if [ "$v_claude" != "$v_codex" ]; then
+            echo "FAIL: version mismatch — .claude-plugin ($v_claude) != .codex-plugin ($v_codex)"
+            failed=1
+          else
+            echo "OK: both manifests at version $v_claude"
+          fi
+
+          exit $failed
+
+  lint-skill:
+    name: Lint skill description
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enforce Codex 1024-char description limit
+        run: python3 scripts/lint-skill.py
+
+  verify-release:
+    name: Release-readiness (plugin-release-kit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Canonical release-readiness checks (drafts, personal-path leaks, version
+      # lockstep, CLAUDE.md->AGENTS.md, plugin-install docs, packaging shape) live
+      # in plugin-release-kit, not in this repo. Checked out at ./_kit — the path
+      # the kit's own find-based checks prune, so its bundled skill tree never
+      # collides with reach's. Pinned to an IMMUTABLE commit SHA (never a moving
+      # branch/tag) — the same supply-chain hygiene the kit enforces elsewhere.
+      - name: Check out plugin-release-kit (SHA-pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: aac/plugin-release-kit
+          ref: a451c73b334e86e517b357892e815d933b51b056
+          path: _kit
+
+      # Non-strict: the proper-noun scan (check 9) needs the private, per-machine
+      # denylist, which is absent in CI — that check WARNs (skipped) here and runs
+      # at release time locally. Every other check is a hard gate on each push, so
+      # hygiene/packaging debt (a leftover draft, a leaked path, an un-thinned
+      # CLAUDE.md, a version drift) can't land unseen.
+      - name: Run verify-release
+        run: _kit/bin/verify-release --repo .
+
+  structure-check:
+    name: Structure check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify skill structure and internal references
+        run: |
+          set -euo pipefail
+          failed=0
+
+          # --- SKILL.md entry points ---
+          for skill_dir in skills/reach; do
+            entry="$skill_dir/SKILL.md"
+            if [ ! -f "$entry" ]; then
+              echo "FAIL: $entry not found"
+              failed=1
+            else
+              echo "OK: $entry exists"
+            fi
+          done
+
+          # --- Check that every file referenced from references/*.md and
+          #     examples/*.md actually exists.
+          #
+          # Matches patterns like:
+          #   references/foo.md   examples/bar.md
+          # Resolves relative to the skill directory containing the referencing file.
+
+          for skill_dir in skills/reach; do
+            echo ""
+            echo "--- Checking cross-references in $skill_dir ---"
+
+            for src in "$skill_dir"/references/*.md "$skill_dir"/examples/*.md "$skill_dir"/SKILL.md; do
+              [ -f "$src" ] || continue
+
+              # Extract references to references/*.md and examples/*.md
+              refs=$(grep -oE '(references|examples)/[A-Za-z0-9_-]+\.md' "$src" | sort -u || true)
+
+              for ref in $refs; do
+                target="$skill_dir/$ref"
+                if [ ! -f "$target" ]; then
+                  echo "FAIL: $src references $ref but $target does not exist"
+                  failed=1
+                else
+                  echo "  OK: $src -> $ref"
+                fi
+              done
+            done
+          done
+
+          # --- Check that all files in references/ and examples/ dirs exist
+          #     (not dangling symlinks) ---
+          echo ""
+          echo "--- Checking for dangling symlinks ---"
+          for skill_dir in skills/reach; do
+            for sub in references examples; do
+              dir="$skill_dir/$sub"
+              [ -d "$dir" ] || continue
+              for f in "$dir"/*; do
+                [ -e "$f" ] || { echo "FAIL: dangling path $f"; failed=1; }
+              done
+            done
+          done
+
+          exit $failed

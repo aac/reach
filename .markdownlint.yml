@@ -1,0 +1,52 @@
+# markdownlint configuration for reach
+# Skill files use YAML frontmatter; docs/ contains prose-heavy design briefs
+# and review documents with varied formatting conventions.
+
+# Disable first-line-heading — frontmatter precedes the first heading
+MD041: false
+
+# Disable line-length — prose-heavy skill files have long lines by design
+MD013: false
+
+# Disable bare-URL — adapter call shapes and examples use raw URLs
+MD034: false
+
+# Disable no-duplicate-heading — references and examples reuse section names
+# across files (## Channel, ## Capabilities, etc.) and within navigation
+MD024: false
+
+# Disable commands-show-output — fenced code blocks are illustrative, not runnable
+MD014: false
+
+# Disable blanks-around-lists — design docs use tight list-after-paragraph style
+MD032: false
+
+# Disable fenced-code-language — many illustrative blocks are language-agnostic
+MD040: false
+
+# Disable table-column-style — compact pipe style used in briefs
+MD060: false
+
+# Disable ordered-list-prefix — briefs use continuation numbering (5. 6. 7.)
+MD029: false
+
+# Disable blanks-around-fences — tight fencing in design docs
+MD031: false
+
+# Disable no-emphasis-as-heading — review docs use bold/italic as sub-headings
+MD036: false
+
+# Disable blanks-around-headings — tight heading style in some docs
+MD022: false
+
+# Disable code-block-style — mixed indented and fenced blocks in briefs
+MD046: false
+
+# Disable no-inline-html — placeholder tokens like <CHANNEL> in reviews
+MD033: false
+
+# Disable trailing-spaces — not a semantic concern
+MD009: false
+
+# Disable unordered-list-style — mixed marker styles across docs
+MD004: false
