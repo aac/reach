@@ -134,6 +134,47 @@ a structured return, a prose summary, per-recipient log entries, or whatever
 fits. The requirement is that per-recipient status is available, not that it
 takes a specific form.
 
+## Delivery log
+
+**Path.** Send attempts are recorded in an append-only JSON Lines file at
+`~/.reach/delivery-log.jsonl`, beside `preferences.md`, `environment.md`, and
+`credentials`. The directory location moves with the registry root when
+`~/.reach/` isn't writable (same rule as the channel path); the
+one-append-only-file-per-registry shape is the invariant.
+
+**Why this is pinned.** The log only works if a *different* agent in a *later*
+session can find it -- the same reason channel paths and `environment.md` are
+pinned. SKILL.md §10 promises an autonomous send's failure surfaces "as a logged
+event" and that the agent can answer "did it get through?" next session; with no
+conventional location, each agent invents its own log spot (or none) and the
+next session can't read it. Pinning the location is what makes the cross-session
+promise satisfiable from the docs alone.
+
+**Append-only discipline.** One record per send attempt, appended -- never
+rewritten in place. Multi-recipient sends append one record per
+(recipient, attempt), which is how partial-delivery outcomes (above) survive
+beyond the calling context.
+
+**Metadata only -- hard rule.** The log records *what was attempted and what
+happened*, never message content. No message bodies, no payload contents, no
+credentials -- ever. It is a local debugging aid, not a message archive:
+nothing in it leaves the machine, and message content may be sensitive. This
+mirrors the credential-store hygiene rule -- the log is a shareable artifact by
+construction.
+
+**Advisory field set.** Like the preferences frontmatter, a minimal field set is
+advisory (hints a fresh agent can rely on), not an enforced schema: a timestamp,
+the channel (filename stem), the recipient (slug), the outcome
+(`sent` | `failed` | `skipped`), an error class on non-success, and a message id
+or content hash to correlate an entry with a specific send. Extra fields are
+fine; the exact record shape is implementation-defined. What's pinned is the
+location, the append-only discipline, and the metadata-only rule.
+
+**Best-effort write.** The log write never blocks or fails a delivery. On a
+read-only sandbox (see `references/setup-workflow.md`, "Sandbox and environment
+constraints") the send still proceeds and the log write is skipped -- a failed
+log write is not a failed send.
+
 ## Credential resolution timing
 
 The credential tier for a send is resolved when the channel is **selected**,

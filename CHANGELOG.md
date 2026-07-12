@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-07-11
+
+### Added
+- **Delivery log wire pin.** `references/wire.md` gains a "Delivery log" section pinning an append-only JSON Lines file at `~/.reach/delivery-log.jsonl` (beside `preferences.md`/`environment.md`/`credentials`): one record per send attempt, **metadata only** (no message bodies, no payload contents, no credentials — ever), best-effort (a failed log write never fails a send; skipped on read-only sandboxes). The record field set — timestamp, channel, recipient slug, outcome (`sent`|`failed`|`skipped`), error class, message id/content hash — is advisory like the preferences frontmatter; the location, append-only discipline, and metadata-only rule are what's pinned. Nothing leaves the machine — local file only, no telemetry.
+- SKILL.md §5 (wire summary), §10 (invocation failure) now name the pinned path so a fresh agent can actually find the log the "did it get through?" promise points at; §14 (out of scope) reworded to distinguish read receipts (recipient-side, still out of scope) from the attempt log (agent-side, now in scope).
+
+### Changed
+- Reopens and **resolves** the delivery-log scope decision that `brief-v3.md` bundled under "Delivery confirmation / audit log" and scoped out. The bundle conflated two things: read receipts (rightly out of scope) and an attempt log (a genuine cross-session doc gap — SKILL.md §10 already assumed a log location without pinning one). Motivated by public feedback on the 2026-07-10 LinkedIn announcement: "A missed push is hard to debug without a small delivery log." (act-c1b42e)
+
 ## [0.3.1] - 2026-07-07
 
 ### Changed

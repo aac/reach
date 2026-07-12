@@ -2,7 +2,7 @@
 name: reach
 description: Use when an agent needs to deliver something to a person outside the current chat — a message, a notification, a link, a file — through a channel they actually use (SMS, email, push, chat, anything). The agent reads a per-user registry of channels, recipients, and preferences, picks a channel per recipient, and sends. Covers one recipient, several recipients, teams (fan-out or a shared channel), and one-off recipients minted on the spot. If no channel is set up yet, set one up with the user first. Use whenever someone should be told something and isn't reachable in the current chat — autonomous runs (cron, a recurring loop, dispatched orchestration, CI) where no one is at chat, or an interactive session that should route a message to a specific channel rather than the chat box. When a long-running or unattended job finishes and the user isn't at chat, notify proactively by default — don't wait to be told "let me know when it's done."
 metadata:
-  version: "0.3.1"
+  version: "0.4.0"
 ---
 
 # reach
@@ -92,6 +92,7 @@ The pieces pinned between fresh agents that must interoperate without coordinati
 - **Re-read freshness.** Agent re-reads `preferences.md` and recipient descriptors on every send — no parsing-into-state caching across sends.
 - **Conservative default (autonomous).** Fires when **both** frontmatter and prose are silent — agent uses the lowest-friction tested channel and tags `[reach: no preference applied — say if you'd like this routed differently]`.
 - **Partial delivery.** Multi-recipient sends must report per-recipient outcomes. The reporting shape is the agent's decision; the requirement is per-recipient status.
+- **Delivery log.** Send attempts are recorded append-only at `~/.reach/delivery-log.jsonl` — metadata only (no message bodies, ever), best-effort (never blocks a send). Location and append-only/metadata-only discipline are pinned; record shape is advisory. This is the durable place §10's "did it get through?" points at.
 - **Atomic writes; malformed vs unknown-provenance.** Setup writes channel files and recipient descriptors atomically. Malformed files are skipped silently. Unknown-provenance (well-formed, but the agent didn't author) is surfaced — different handling (see `references/security.md`).
 
 ## 6. Channel shape
@@ -217,7 +218,7 @@ Send happens autonomously or interactively. Either way, the spine is:
 When the selected channel's invocation fails mid-run (network down, command exits non-zero, token revoked, API error) the agent has context to work with: which channel was selected, which recipient was targeted, whether there are fallback channels available, and whether the user is present.
 
 - **Interactive mode** — surface the failure with enough detail for the user to act on it (which channel, which recipient, the error), and offer to retry on a fallback channel from the registry. Let the user decide the next move; don't silently swallow the failure or silently try another channel without saying so. The agent may suggest specific fallbacks; the user chooses.
-- **Autonomous mode** — retry briefly if the failure is plausibly transient (transient network, rate-limited API). If retry doesn't resolve it, escalate via a known-good channel marked in prefs (the "always-on" channel, if the user has named one) or surface the failure in the next interactive turn as a logged event. Never silently drop the payload — the agent should be able to answer "did it get through?" at the next interactive session.
+- **Autonomous mode** — retry briefly if the failure is plausibly transient (transient network, rate-limited API). If retry doesn't resolve it, escalate via a known-good channel marked in prefs (the "always-on" channel, if the user has named one) or surface the failure in the next interactive turn as a logged event. Never silently drop the payload — the agent should be able to answer "did it get through?" at the next interactive session. That "logged event" is durable: every send attempt is recorded append-only at `~/.reach/delivery-log.jsonl` (metadata only, best-effort — see `references/wire.md` "Delivery log"), so a later session can read what a prior autonomous run tried and how it turned out.
 
 The tone here is "agent has reasonable inputs; agent applies judgment" — there is no prescribed retry count, no required fallback ladder. What's fixed: failures surface, they don't disappear. `references/wire.md` §"Credential resolution timing" already pins the no-silent-fall-through rule at *selection* time; this subsection extends the same principle to *invocation* time. See also that section for the rationale (duplicate delivery risk, invisible-success scenarios).
 
@@ -273,7 +274,7 @@ Each item is reconsidered when real usage pulls for it.
 - **A `reach` CLI or binary.** reach is a skill bundle + on-disk registry; a thin CLI may come later if enumeration cost matters.
 - **A curated channel library.** Two reference channels illustrate credential modes; reach ships no channel knowledge.
 - **Routing policy engine.** No DSL beyond the three advisory frontmatter fields; prose wins.
-- **Delivery confirmation / read receipts.** Whether the recipient *saw* the message is out of scope.
+- **Delivery confirmation / read receipts.** Whether the recipient *saw* the message is out of scope. (The *attempt* log — what the agent tried and how it turned out — is in scope and pinned; see `references/wire.md` "Delivery log." Read receipts are the recipient-side signal reach doesn't chase; the attempt log is the agent-side record it keeps.)
 - **Cross-machine sync.** The registry is per-machine; syncing via dotfiles or a cloud store is the user's call.
 - **Channel auto-discovery.** reach doesn't scan for installed CLIs and propose them; the user drives setup.
 - **Inbound replies.** reach is outbound only — it sends, it doesn't receive.
