@@ -1,14 +1,6 @@
 # Recipient descriptors — file shape, axes, lifecycle
 
-A recipient descriptor is a markdown file under `~/.reach/recipients/<id>.md`
-that tells the agent *who* to reach. Channels describe *how*; recipient
-descriptors describe *who*. The two compose at send-time: the agent picks a
-channel, resolves the recipient's handle for that channel from the descriptor's
-delivery section, and substitutes it into the channel's call shape.
-
-The `<id>` is an agent-generated slug — typically the recipient's name or a
-natural identifier (`alex`, `care-team`, `ops-oncall`). The agent chooses a
-reasonable slug from context; there is no hardcoded ID registry.
+A recipient descriptor is a markdown file at `~/.reach/recipients/<id>.md` telling the agent *who* to reach (channels describe *how*). At send-time the two compose: the agent picks a channel, resolves the recipient's handle for it from the descriptor's delivery section, and substitutes into the call shape. `<id>` is an agent-generated slug (`alex`, `care-team`, `ops-oncall`) — no hardcoded ID registry.
 
 ## File shape
 
@@ -44,46 +36,27 @@ Section contents are free-form prose. A `## Notes` section that shows up before
 
 ## Lifetime and kind axes
 
-Two orthogonal axes classify every recipient descriptor.
+Two orthogonal axes; all four combinations valid.
 
 ### Lifetime
 
-- **`ephemeral`** — minted in-conversation for a specific send. May be
-  deleted after the send completes, or retained for potential promotion to
-  enduring. The agent infers ephemeral from context (one-off sends, ad-hoc
-  requests) without asking the user to declare it.
-- **`enduring`** — durable recipient that lives across sessions. Edits to
-  enduring descriptors follow the diff-quote confirmation discipline (same
-  rule as preferences edits). Created during setup conversations, or
-  promoted from ephemeral when the same recipient is reached repeatedly.
+- **`ephemeral`** — minted in-conversation for a specific send; may be deleted after or retained for promotion. Inferred from context (one-off, ad-hoc) without asking.
+- **`enduring`** — durable across sessions; edits follow diff-quote confirmation (same as preferences edits). Created during setup or promoted from ephemeral on repeat reach.
 
-Lifetime defaults: the agent uses judgment. One-off sends to someone new
-default to ephemeral. Recipients created during the setup workflow default
-to enduring.
+Default: one-off sends to someone new -> ephemeral; setup-created recipients -> enduring.
 
 ### Kind
 
-- **`individual`** — a single person (or agent). Default if `kind` is
-  omitted in frontmatter.
-- **`team`** — group recipient. Resolves at send-time to either fan-out or
-  shared-channel delivery (see below). Treated as one logical recipient by
-  the agent, even when delivery iterates over members. A team can be
-  ephemeral (ad-hoc group assembled for one task) or enduring (standing
-  team).
-
-Kind and lifetime are independent. All four combinations are valid:
-ephemeral individual, enduring individual, ephemeral team, enduring team.
+- **`individual`** — a single person (or agent). Default if `kind` is omitted.
+- **`team`** — a group, resolving at send-time to fan-out or shared-channel (below); one logical recipient even when delivery iterates. Can be ephemeral or enduring.
 
 ## Delivery modes
 
-The `## Delivery` section names how the agent reaches this recipient. Three
-modes:
+The `## Delivery` section names how the agent reaches this recipient. Three modes:
 
 ### Direct
 
-A list of (channel, handle) pairs the agent can use. At send-time, the
-agent picks a channel from this list guided by the recipient's preferences,
-the user's global preferences, and any in-session override.
+(channel, handle) pairs; at send-time the agent picks a channel guided by the recipient's preferences, global preferences, and any override. The chosen channel's handle substitutes into `{recipient}`.
 
 ```markdown
 ## Delivery
@@ -92,17 +65,9 @@ direct:
   - email: alex@example.com
 ```
 
-The handle for each channel is the value that substitutes into `{recipient}`
-in the channel's call shape. When a channel has only one recipient (the
-user themselves), the descriptor still works — the handle resolves
-from `recipients/self.md`.
-
 ### Fan-out
 
-A list of other recipient slugs. At send-time, the agent reads each
-member's descriptor and iterates, applying per-member channel selection and
-preferences independently. Fan-out is iteration over the member list, not
-a broadcast primitive.
+Other recipient slugs; the agent reads each member's descriptor and iterates with independent per-member channel selection and preferences (iteration, not broadcast).
 
 ```markdown
 ## Delivery
@@ -110,19 +75,11 @@ delivery: fan-out
 members: [alice, bob, carol]
 ```
 
-Each member's delivery is an independent attempt. The agent must track
-per-member outcomes — which members received the message and which did not.
-Silent partial failure (where the agent cannot distinguish "delivered to
-everyone" from "delivered to 3 of 5") is not acceptable.
-
-Circular fan-out (team A lists team B as a member, team B lists team A) is
-the agent's responsibility to detect and avoid at send-time. The descriptor
-format does not enforce acyclicity; the agent does.
+Each member is an independent attempt; the agent tracks per-member outcomes — silent partial failure is not acceptable. Circular fan-out (A lists B, B lists A) is the agent's to detect and avoid; the format does not enforce acyclicity.
 
 ### Shared-channel
 
-A single channel handle that reaches the group directly — a Slack channel,
-a mailing list, a group chat. The agent sends once; no per-member iteration.
+A single group handle — a Slack channel, mailing list, group chat. The agent sends once, no iteration.
 
 ```markdown
 ## Delivery
@@ -131,79 +88,29 @@ channel: slack
 handle: #ops-oncall
 ```
 
-The channel file for the named channel must support a `{recipient}` token
-that resolves to a group handle (not a person handle).
+The named channel file must support a `{recipient}` token resolving to a group handle (not a person handle).
 
 ## Lifecycle
 
-### Creation
+**Creation** — three paths, each written atomically (temp file + rename):
 
-Three paths produce a recipient descriptor:
+1. **Setup conversation** (`created_via: setup-conversation`) — the agent creates `recipients/self.md` and any recipients the user names.
+2. **In-session mint** (`created_via: in-session-mint`) — created on-the-fly on "send this to X" with contact info; `lifetime: ephemeral` inferred.
+3. **Dotfiles import** (`created_via: dotfiles-import`) — appeared via sync or manual creation; treated as unknown-provenance until the agent reads it, confirms it's intentional, then uses it.
 
-1. **Setup conversation** (`created_via: setup-conversation`). During reach
-   setup, the agent creates `recipients/self.md` as the default recipient
-   and may create additional recipients the user names. Written
-   atomically (temp file + rename), same discipline as channel files.
+**Promotion** (ephemeral → enduring) is a `lifetime: enduring` frontmatter edit, not re-creation; the agent may suggest it on repeat reach (see the lifetime axis, SKILL.md §7, `examples/recipient-individual.md`).
 
-2. **In-session mint** (`created_via: in-session-mint`). The agent creates a
-   recipient on-the-fly when the user says "send this to X" and
-   provides contact info. The agent infers `lifetime: ephemeral` for one-off
-   sends without asking. Written atomically.
+**Deletion** — ephemeral recipients may be deleted or retained; unbounded-ephemeral cleanup is the agent's responsibility (timing not prescribed). Deleting an enduring recipient follows the diff-quote confirmation discipline.
 
-3. **Dotfiles import** (`created_via: dotfiles-import`). A descriptor
-   appeared in the directory via dotfiles sync or manual creation. Treated
-   as unknown-provenance until surfaced to the user — the agent reads
-   its contents, confirms with the user that the descriptor is
-   intentional, then uses it. Same discipline as unknown-provenance channel
-   files.
-
-### Promotion
-
-Promotion (ephemeral → enduring) is a frontmatter edit (`lifetime: enduring`), not a re-creation — the agent may suggest it when the same recipient is reached again. This path is covered in the lifetime axis above and in SKILL.md §7 (plus `examples/recipient-individual.md`), so it isn't elaborated further here.
-
-### Deletion
-
-Ephemeral recipients may be deleted after the send, or retained for
-potential promotion. The agent should not accumulate unbounded ephemeral
-files — cleanup of stale ephemeral descriptors is the agent's
-responsibility, but the timing and policy are not prescribed.
-
-Enduring recipients persist across sessions. Deletion of an enduring
-recipient follows the diff-quote confirmation discipline — the agent
-confirms with the user before removing.
-
-### The `self` recipient
-
-Created during setup. `lifetime: enduring`, `kind: individual`. Contains the
-user's own contact handles across channels. This is the default
-recipient when no recipient is named in a send — preserving current reach
-behavior where the user is the implicit target.
-
-The `self` descriptor makes explicit what a single-recipient setup would
-otherwise hardcode directly in the channel file.
+**The `self` recipient** — created during setup (`lifetime: enduring`, `kind: individual`), holds the user's handles across channels, and is the default when no recipient is named. It makes explicit what a single-recipient setup would otherwise hardcode in the channel file.
 
 ## Provenance discipline
 
-Unknown-provenance descriptors — files that appear in `~/.reach/recipients/`
-without the agent having written them — are surfaced to the user
-before use, not silently trusted. The agent reads the descriptor's content,
-asks the user whether it is intentional, and only then treats it as
-a valid recipient. This is the same treatment reach applies to
-unknown-provenance channel files.
-
-A descriptor whose frontmatter is malformed (missing required fields,
-sections out of order) is treated as malformed, not as unknown-provenance.
-The agent surfaces the issue and offers to rewrite the file.
+Unknown-provenance descriptors — appearing in `~/.reach/recipients/` without the agent having written them — are surfaced to the user before use, not silently trusted (same treatment as unknown-provenance channel files). A descriptor with malformed frontmatter (missing fields, sections out of order) is treated as malformed, not unknown-provenance — the agent surfaces it and offers to rewrite.
 
 ## Cross-references
 
-- **`wire.md`** — the `{recipient}` substitution token, the
-  `(recipient?, message, payload?)` send signature, and the partial-delivery
-  requirement are pinned there.
-- **`preferences.md`** — per-recipient preferences live in the descriptor's
-  `## Preferences` section; global user preferences live in
-  `~/.reach/preferences.md`. The two compose at send-time.
-- **`setup-workflow.md`** — documents how recipient descriptors are created
-  during setup and in-session.
-- **`security.md`** — provenance discipline for descriptors parallels the
-  treatment of channel files.
+- **`wire.md`** — `{recipient}` token, `(recipient?, message, payload?)` signature, partial-delivery requirement.
+- **`preferences.md`** — per-recipient prefs in the descriptor's `## Preferences`; global prefs in `~/.reach/preferences.md`; the two compose at send-time.
+- **`setup-workflow.md`** — descriptor creation during setup and in-session.
+- **`security.md`** — provenance discipline parallels channel files.

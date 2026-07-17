@@ -128,37 +128,13 @@ deletion follow the diff-quote confirmation discipline.
 
 ## What these examples show
 
-- **Team is a kind, not a lifetime.** The fan-out example is ephemeral; the
-  shared-channel example is enduring. Both are valid. All four combinations
-  (ephemeral fan-out, enduring fan-out, ephemeral shared-channel, enduring
-  shared-channel) work.
-
-- **Two delivery modes, one send mechanism.** The agent resolves a single team
-  slug, reads the descriptor, and either iterates (fan-out) or sends once
-  (shared-channel). The mode is not the agent's choice — the descriptor decides.
-
-- **Fan-out composes with per-member preferences.** Each fan-out member is an
-  independent recipient with their own channel preferences. A team where one
-  member prefers SMS and another prefers email just works — the agent picks
-  channels per member.
-
-- **Partial delivery tracking for fan-out.** Fan-out sends are per-member
-  independent attempts. The agent must report which members received the
-  message and which did not.
+- **Team is a kind, not a lifetime** — fan-out here is ephemeral, shared-channel enduring; all four combinations work.
+- **Two delivery modes, one send mechanism** — the agent resolves the team slug and either iterates (fan-out) or sends once (shared-channel); the descriptor decides.
+- **Fan-out composes with per-member preferences** — each member is an independent recipient with their own channel selection.
+- **Partial delivery tracking for fan-out** — per-member independent attempts; the agent reports who received the message and who did not.
 
 ## What these examples do NOT show
 
-- **Mixed-mode teams.** A team descriptor uses one delivery mode (fan-out or
-  shared-channel), not both. If a team needs both — notify the Slack channel
-  AND individually message each member — the agent composes two sends: one to
-  the shared-channel team descriptor, one to a fan-out team descriptor (or to
-  individual recipients directly). The composition lives in the agent's hand,
-  not in the descriptor format.
-
-- **Nested teams.** A fan-out member list can include team slugs (team A lists
-  team B as a member). Reach resolves recursively. Circular references (team A
-  lists team B, team B lists team A) are the agent's responsibility to detect
-  and avoid at send-time — the descriptor format does not enforce acyclicity.
-
-- **Individual recipients.** See `examples/recipient-individual.md` for the
-  individual shape.
+- **Mixed-mode teams** — a descriptor uses one delivery mode; a team needing both is two composed sends, the agent's hand not the format.
+- **Nested teams** — fan-out member lists can include team slugs (resolved recursively); circular references are the agent's to detect and avoid.
+- **Individual recipients** — see `examples/recipient-individual.md`.

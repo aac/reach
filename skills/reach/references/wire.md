@@ -30,13 +30,7 @@ below) reference these stems directly.
 ## Notes
 ```
 
-Section *names* are pinned and section *order* is pinned; section *contents*
-are free-form prose. The order is pinned (not just presence) because a fresh
-agent skimming a channel file looks for the next required section by name --
-consistent order makes the read predictable instead of forcing a full-text
-search. A `## Notes` section that shows up before `## Call shape` is a
-malformed channel file (see "Atomic writes; malformed vs unknown-provenance"
-below), not a stylistic choice.
+Section *names* and *order* are pinned; *contents* are free-form prose. Order is pinned so a fresh agent can find the next required section by name instead of full-text searching. A `## Notes` section before `## Call shape` is a malformed channel file (see "Atomic writes; malformed vs unknown-provenance" below), not a stylistic choice.
 
 See `examples/` for two channel files in this shape.
 
@@ -49,15 +43,7 @@ carries content of any shape the channel supports -- a URL, a file path, a
 structured notification body, anything. The channel's `## Capabilities`
 section governs what payload shapes it can carry.
 
-**Substitution surface.** The agent's substitution surface is exactly
-`{message}`, `{payload}`, and `{recipient}` -- literal braces, no doubling
-(`{{message}}` is just text), no `$` prefix. Anything else in the call shape
-(shell variables, channel-private placeholders, env var expansions) is
-interpreted by whatever runs the call -- the shell, the HTTP framework,
-`osascript` -- at the channel author's discretion. The agent does *not* sweep
-the call shape looking for `${THIS}` or `$THAT` and try to fill them in. If
-you see a brace token other than `{message}`, `{payload}`, or `{recipient}`,
-it isn't a reach token.
+**Substitution surface.** Exactly `{message}`, `{payload}`, and `{recipient}` -- literal braces, no doubling (`{{message}}` is just text), no `$` prefix. Anything else in the call shape (shell variables, channel-private placeholders) is interpreted by whatever runs the call, at the channel author's discretion; the agent does *not* sweep for `${THIS}` to fill in. A brace token other than the three reach tokens isn't a reach token.
 
 **Backward compatibility: `{url}`.** An earlier reach version used `{url}` as the
 payload token. A channel file that still carries `{url}` is tolerated — the agent
@@ -78,36 +64,17 @@ renders as:
 osascript -e 'tell application "Messages" to send "build broke " to buddy "+15555555555"'
 ```
 
--- trailing space and all. Channel authors who want different behavior
-(conditionally omit a payload line, render a "(no link)" placeholder, etc.) do
-that in their call-shape prose; the agent will not branch on payload presence.
+-- trailing space and all. Channel authors wanting different behavior do that in their call-shape prose; the agent will not branch on payload presence.
 
 ## Recipient resolution
 
-**How `{recipient}` resolves.** The `{recipient}` token in a channel's call
-shape is filled from the recipient descriptor's `## Delivery` section. The
-descriptor names one or more (channel, handle) pairs for direct delivery; the
-handle matching the selected channel is the value that replaces `{recipient}`.
-For example, a recipient whose delivery section lists
-`[(imessage, +15555555555), (email, alice@example.com)]` resolves
-`{recipient}` to `+15555555555` when sent via the imessage channel, and to
-`alice@example.com` when sent via the email channel.
+**How `{recipient}` resolves.** Filled from the recipient descriptor's `## Delivery` section: the descriptor names one or more (channel, handle) pairs, and the handle matching the selected channel replaces `{recipient}`. A delivery section `[(imessage, +15555555555), (email, alice@example.com)]` resolves `{recipient}` to `+15555555555` over imessage, `alice@example.com` over email.
 
-**Default recipient.** When no recipient is named in a send, the agent uses the
-`self` recipient descriptor, so a call with just a message reaches `self` via the
-user's preferred channel.
+**Default recipient.** No recipient named -> the `self` recipient descriptor.
 
-**Degenerate case: self-only channels.** When a channel will only ever reach
-one recipient (the user's own iMessage, their own Pushover), the channel
-file CAN hardcode the handle in `## Call shape` and omit the `{recipient}`
-token. No `{recipient}` token is needed until the user wants to reach a
-second person over the same channel.
+**Degenerate case: self-only channels.** A channel that will only ever reach one recipient CAN hardcode the handle in `## Call shape` and omit the `{recipient}` token until a second person needs reaching.
 
-**Missing handle.** If the selected channel has no matching handle in the
-recipient descriptor's delivery section, that's a send-time gap -- the agent
-surfaces it, not silently skips it. The channel can't reach this recipient;
-the agent picks a different channel or asks the user for the missing
-handle.
+**Missing handle.** If the selected channel has no matching handle in the descriptor, that's a send-time gap -- the agent surfaces it (picks a different channel or asks for the handle), not silently skips it.
 
 ## Multi-recipient iteration
 
@@ -142,56 +109,21 @@ takes a specific form.
 `~/.reach/` isn't writable (same rule as the channel path); the
 one-append-only-file-per-registry shape is the invariant.
 
-**Why this is pinned.** The log only works if a *different* agent in a *later*
-session can find it -- the same reason channel paths and `environment.md` are
-pinned. SKILL.md §10 promises an autonomous send's failure surfaces "as a logged
-event" and that the agent can answer "did it get through?" next session; with no
-conventional location, each agent invents its own log spot (or none) and the
-next session can't read it. Pinning the location is what makes the cross-session
-promise satisfiable from the docs alone.
+**Why this is pinned.** The log only works if a *different* agent in a *later* session can find it. SKILL.md §10 promises an autonomous send's failure surfaces "as a logged event" answerable next session; with no conventional location, each agent invents its own spot and the next session can't read it.
 
-**Append-only discipline.** One record per send attempt, appended -- never
-rewritten in place. Multi-recipient sends append one record per
-(recipient, attempt), which is how partial-delivery outcomes (above) survive
-beyond the calling context.
+**Append-only discipline.** One record per send attempt, appended -- never rewritten. Multi-recipient sends append one record per (recipient, attempt), so partial-delivery outcomes survive beyond the calling context.
 
-**Metadata only -- hard rule.** The log records *what was attempted and what
-happened*, never message content. No message bodies, no payload contents, no
-credentials -- ever. It is a local debugging aid, not a message archive:
-nothing in it leaves the machine, and message content may be sensitive. This
-mirrors the credential-store hygiene rule -- the log is a shareable artifact by
-construction.
+**Metadata only -- hard rule.** Records *what was attempted and what happened*, never message content -- no bodies, payloads, or credentials, ever. A local debugging aid, not an archive; shareable by construction, mirroring the credential-store hygiene rule.
 
-**Advisory field set.** Like the preferences frontmatter, a minimal field set is
-advisory (hints a fresh agent can rely on), not an enforced schema: a timestamp,
-the channel (filename stem), the recipient (slug), the outcome
-(`sent` | `failed` | `skipped`), an error class on non-success, and a message id
-or content hash to correlate an entry with a specific send. Extra fields are
-fine; the exact record shape is implementation-defined. What's pinned is the
-location, the append-only discipline, and the metadata-only rule.
+**Advisory field set.** A minimal field set is advisory, not a schema: a timestamp, the channel (filename stem), the recipient (slug), the outcome (`sent` | `failed` | `skipped`), an error class on non-success, and a message id or content hash. Extra fields fine; exact record shape is implementation-defined. Pinned: the location, append-only discipline, metadata-only rule.
 
-**Best-effort write.** The log write never blocks or fails a delivery. On a
-read-only sandbox (see `references/setup-workflow.md`, "Sandbox and environment
-constraints") the send still proceeds and the log write is skipped -- a failed
-log write is not a failed send.
+**Best-effort write.** Never blocks or fails a delivery. On a read-only sandbox (see `references/setup-workflow.md`, "Sandbox and environment constraints") the send proceeds and the log write is skipped.
 
 ## Credential resolution timing
 
-The credential tier for a send is resolved when the channel is **selected**,
-not when it's invoked. The agent picks the channel, locks in which credential
-source the channel file will use (ambient -> conventional env -> reach-managed),
-and *then* calls the runner. If the selected tier fails at send-time -- token
-revoked, CLI missing, network gone -- the failure surfaces to the human
-(interactive sessions) or is logged-and-skipped (autonomous sessions).
+The credential tier is resolved when the channel is **selected**, not when it's invoked. The agent picks the channel, locks in the credential source (ambient -> conventional env -> reach-managed), and *then* calls the runner. If the selected tier fails at send-time, the failure surfaces (interactive) or is logged-and-skipped (autonomous).
 
-**Never silent fall-through to the next tier at send-time.** This rule
-exists because silent fall-through is how the same message ends up sent
-twice through two different accounts: tier 1 fails, tier 2 succeeds, then
-the user's mail client (or whatever) retries tier 1 in the background and
-delivers as well. Or worse: tier 1 succeeded but is invisible to the agent
-(send-only API, no read-back), tier 2 then sends the duplicate. The hard
-rule is: one selection, one attempt; failures escalate, they don't
-silently retry on the next tier.
+**Never silent fall-through to the next tier at send-time.** Silent fall-through is how the same message gets sent twice through two accounts: tier 1 fails, tier 2 succeeds, then tier 1 delivers late in the background; or tier 1 succeeded invisibly (send-only API) and tier 2 duplicates it. The rule: one selection, one attempt; failures escalate, they don't silently retry on the next tier.
 
 **Invocation failure (post-selection).** The same no-silent-fall-through principle extends to at-invocation failure -- when the selected channel fails mid-run (network gone, command non-zero, token revoked). Failures surface; they don't disappear. The agent's default response by mode (interactive: surface + offer fallback; autonomous: brief retry then escalate or log) is documented in SKILL.md §10 "Invocation failure."
 
@@ -205,46 +137,22 @@ order: `which <channel-cli>` -> conventional env var (e.g. `$SLACK_TOKEN`)
 -> OS keychain helper. First hit wins. Falls through to the credential-store
 path if none.
 
-**Confirmation before storing.** Before writing to `~/.reach/credentials`, the
-agent confirms storage location with the user. "I can store this in
-`~/.reach/credentials` at chmod 600, or you can put it in your shell env
-yourself -- preference?" This is on the wire (not just an etiquette nicety)
-because skipping the confirmation is how an over-eager agent silently
-violates the credential-locality preference order.
+**Confirmation before storing.** Before writing to `~/.reach/credentials`, the agent confirms storage location with the user. This is on the wire, not etiquette: skipping it is how an over-eager agent silently violates the credential-locality preference order.
 
-The full setup walk-through -- what each probe looks like, what to do when a
-probe returns a misconfigured CLI, what the confirmation conversation
-sounds like -- lives in `references/setup-workflow.md`. The order itself is
-pinned here so fresh agents converge on it.
+Full setup walk-through in `references/setup-workflow.md`; the order is pinned here so fresh agents converge on it.
 
 ## Preferences frontmatter (advisory)
 
 A YAML frontmatter block at the top of `preferences.md`. Three pinned fields
 the agent can rely on:
 
-- **`quiet_hours`** -- time range with timezone, e.g. `"23:00-07:00 America/New_York"`.
-  Timezone is **required**; an omitted timezone is a setup gap the agent
-  confirms with the user before relying on the field. (A frontmatter
-  `quiet_hours: "23:00-07:00"` with no zone reads as ambiguous: the local
-  zone of *what machine*? The agent's? The user's laptop's? The phone's?
-  The user has to say.)
-- **`blocker_channels`** -- ordered list of channel names for blocker-class
-  urgency.
+- **`quiet_hours`** -- time range with timezone, e.g. `"23:00-07:00 America/New_York"`. Timezone is **required**; an omitted timezone is ambiguous (local zone of which machine?) and a setup gap the agent confirms before relying on the field.
+- **`blocker_channels`** -- ordered list of channel names for blocker-class urgency.
 - **`routine_channels`** -- ordered list of channel names for routine messages.
 
-**Missing-channel rule.** Channel names reference channel filename stems. If
-a listed channel is missing from the channels directory (file moved, channel
-removed, prefs drift), the agent treats the listed entry as not-present and
-proceeds with the next entry. If all listed channels are missing, the
-conservative default fires (see below).
+**Missing-channel rule.** Channel names reference filename stems. A listed channel missing from the channels directory is treated as not-present; the agent proceeds with the next entry. If all are missing, the conservative default fires (below).
 
-**Frontmatter is hints, not rules.** The agent reads the frontmatter, applies
-it where it applies, and continues to apply prose judgment for everything
-else -- project overrides, content-type rules, mood, anything else the user
-articulated in prose. A prefs file with no frontmatter is valid. A prefs
-file that's *only* frontmatter is valid. Frontmatter is for the
-cheap-to-pin dimensions where a structured field saves the agent some prose
-parsing.
+**Frontmatter is hints, not rules.** Applied where it applies; prose judgment covers everything else (project overrides, content-type rules, mood). A prefs file with no frontmatter, or *only* frontmatter, is valid.
 
 For longer prefs examples, see `references/preferences.md`.
 
@@ -287,36 +195,17 @@ setup -- and tag the message with a one-line suffix:
 [reach: no preference applied -- say if you'd like this routed differently]
 ```
 
-This gives the user a feedback loop the next time they're in chat: the
-suffix is a prompt to articulate the preference, not an error.
+The suffix is a feedback prompt to articulate the preference, not an error.
 
-**Precedence.** Frontmatter hints that apply (e.g. `quiet_hours` blocks a
-routine page at 02:00) take precedence over the conservative default.
-Conservative default is the floor, not an override.
+**Precedence.** Applicable frontmatter hints (e.g. `quiet_hours` blocking a routine page at 02:00) take precedence — the conservative default is the floor, not an override.
 
 ## Atomic writes; malformed vs unknown-provenance
 
-**Atomic writes.** Setup writes channel files and recipient descriptors
-atomically -- temp file + rename, or equivalent. Partially-written files must
-not appear in the registry. (A crash mid-write that leaves a channel file with
-the first 40 lines of an 80-line file is what this rule prevents.) Send-time
-enumeration must never see a half-written file.
+**Atomic writes.** Setup writes channel files and recipient descriptors atomically -- temp file + rename, or equivalent. Partially-written files must not appear in the registry; send-time enumeration must never see a half-written file.
 
-**Malformed files: skip silently.** Send-time enumeration skips malformed
-channel files and recipient descriptors silently rather than crashing. A
-hand-edit by the user mid-day that botches the YAML, removes a required
-section, or otherwise breaks structure must not bring down all of reach.
-**Malformed** here means: missing a required section, unparseable
-YAML/markdown, sections out of the pinned order, otherwise structurally broken.
+**Malformed files: skip silently.** Send-time enumeration skips malformed files rather than crashing -- a botched hand-edit must not bring down all of reach. **Malformed** means: missing a required section, unparseable YAML/markdown, sections out of pinned order, otherwise structurally broken.
 
-**Unknown-provenance is not malformed.** A *well-formed* file that appeared in
-the registry without the agent authoring it during a setup conversation is
-**unknown-provenance** -- not malformed. The handling is different.
-Unknown-provenance files get surfaced to the user before first invocation
-("I see `pagerduty.md` in your channels dir but I don't remember setting it
-up -- where did this come from?"). They are *not* silently skipped, because
-the silent skip would hide a planted-file attack from the user. Fresh agents
-must distinguish:
+**Unknown-provenance is not malformed.** A *well-formed* file the agent didn't author during a setup conversation is **unknown-provenance** -- surfaced to the user before first invocation, *not* silently skipped (silent skip would hide a planted-file attack). Fresh agents must distinguish:
 
 - well-formed + agent-authored -> use
 - well-formed + unknown provenance -> surface to user (see `references/security.md`)
@@ -327,10 +216,4 @@ Full treatment lives in `references/security.md`.
 
 ## Everything else
 
-Everything not above is implementation-defined: channel file format details
-beyond the pinned sections, recipient descriptor format details beyond the
-pinned frontmatter fields and sections, prefs file structure beyond the pinned
-frontmatter fields, credential store internals, environment file structure
-beyond its recording-not-embedding rule, channel selection heuristics, retry
-and failure semantics, partial delivery reporting shape. Agents diverging on
-these is signal, not failure.
+Everything not above is implementation-defined: channel/recipient/prefs format beyond pinned sections and fields, credential store internals, environment file structure beyond its recording-not-embedding rule, channel selection heuristics, retry and failure semantics, partial delivery reporting shape. Agents diverging on these is signal, not failure.
