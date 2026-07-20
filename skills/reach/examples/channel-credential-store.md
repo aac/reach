@@ -94,24 +94,7 @@ back and map per-recipient handles in their descriptors.
 
 ## Notes
 
-- This is the *credential-store credential-mode* reference. Pushover is a
-  good illustration of that mode because: there is no widely-installed
-  `pushover` CLI to lean on for ambient auth; auth is two static
-  long-lived tokens rather than an OAuth dance or an OS-keychain handle;
-  and the channel is not ambient-anywhere — the credentials have to come
-  from somewhere reach controls.
-- Not the only valid Pushover channel shape. A channel that inlines the
-  payload into the message body (instead of using Pushover's `url` field)
-  is equally fine; the contract is `{message}`, `{payload}`, and
-  `{recipient}` substitution, not the specific HTTP wire shape.
-- No delivery confirmation beyond the HTTP 200 from Pushover's API. The
-  setup-time test send is the only health check; a revoked token fails
-  silently forever after that (see `references/security.md`
-  §"Channel-health monitoring", named-but-deferred #9).
-- **Multi-recipient is by recipient descriptors, not by duplicating channel
-  files.** If the user wants to reach themselves and a family member,
-  the right shape is one channel file (`channels/pushover.md`) plus
-  separate recipient descriptors (`recipients/self.md`,
-  `recipients/spouse.md`), each with the appropriate Pushover device name
-  or user key reference in their `## Delivery` section. The channel file
-  stays singular; recipients vary.
+- The *credential-store credential-mode* reference: no widely-installed `pushover` CLI, auth is two static long-lived tokens, and the credentials must come from somewhere reach controls.
+- Not the only valid Pushover shape — inlining the payload into the message body instead of Pushover's `url` field is equally fine; the contract is `{message}`, `{payload}`, `{recipient}` substitution, not the HTTP wire shape.
+- No delivery confirmation beyond HTTP 200; a revoked token fails silently after setup (see `references/security.md` §"Channel-health monitoring").
+- **Multi-recipient is by recipient descriptors, not by duplicating channel files** — one `channels/pushover.md` plus separate `recipients/*.md`, each with its device name in `## Delivery`.

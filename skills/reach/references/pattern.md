@@ -35,42 +35,11 @@ Any implementation of reach must preserve all six. Everything else is implementa
 
 Two places, deliberately separated:
 
-- **Setup-time.** When a user says "I want to be reachable over slack," the agent walks them through getting credentials, picks the storage location with confirmation, drafts the channel file, sends a test. When a user says "send this to a friend," the agent creates a recipient descriptor with appropriate lifetime inferred from context. High-judgment, high-visibility, user-in-the-loop work.
-- **Send-time prefs-interpretation.** When the agent has something to ship, it reads the prefs fresh, resolves the recipient (explicit or default self), considers any in-session override, and picks a channel using frontmatter hints + prose + per-recipient preferences + override. For multi-recipient sends, each recipient's preferences and channel selection are applied independently, and per-recipient outcomes are tracked. *Bounded* judgment: the structured frontmatter pins the cheap-to-pin dimensions, the prose body covers the fuzzy remainder, the wire pins everything between fresh agents that must interoperate without coordinating.
-
-The split follows a "wire-pinned vs implementation-defined" line: pin what lives between fresh agents, leave free what lives inside one. Channel-specific competence, retry semantics, channel-selection heuristics under ambiguity, prefs-file parsing details -- all agent responsibilities, not pattern claims.
+- **Setup-time.** "I want to be reachable over slack" -> walk through credentials, pick the storage location with confirmation, draft the channel file, send a test. "Send this to a friend" -> create a recipient descriptor with lifetime inferred from context. High-judgment, user-in-the-loop.
+- **Send-time prefs-interpretation.** Read prefs fresh, resolve the recipient (explicit or default self), consider any in-session override, pick a channel using frontmatter + prose + per-recipient preferences + override. Multi-recipient: each recipient's preferences and channel selection applied independently, per-recipient outcomes tracked. *Bounded* judgment — frontmatter pins cheap dimensions, prose covers the rest, the wire pins what lives between fresh agents.
 
 ## Normative vs illustrative
 
-The six invariants above are normative. Implementations that violate any of them are not reach.
+The six invariants above are normative; violating any is not reach. Everything else is implementation-defined: channel/recipient/prefs format beyond pinned sections and fields, credential store internals, environment file structure (beyond records-locations-not-credentials), channel-selection heuristics (the conservative default is pinned; the ranking is the agent's), retry/failure/health semantics, registry layout particulars, partial-delivery reporting shape (per-recipient outcomes required; form is the agent's).
 
-Everything else is implementation:
-
-- **Channel file format details** beyond the pinned section names and order (see `references/wire.md`).
-- **Recipient descriptor format details** beyond the pinned frontmatter fields and section names.
-- **Preferences file structure** beyond the pinned frontmatter fields.
-- **Credential store internals** -- format, location, key naming.
-- **Environment file structure** beyond the requirement that it records locations, not credentials.
-- **Channel selection heuristics** when frontmatter and prose are both silent (the conservative-default is pinned; the underlying ranking is the agent's).
-- **Retry, failure semantics, health monitoring** -- channel-private; not pattern claims.
-- **Registry layout particulars** -- whether channels live under `~/.reach/channels/` or somewhere else, what the credential store file looks like inside, how the recipients directory is organized.
-- **Partial delivery reporting shape** -- the requirement is per-recipient outcomes; the form (structured return, prose summary, log entries) is the agent's.
-
-If the brief or any reference document describes a specific shape -- a YAML field name, a directory layout, a file extension, an env-var convention -- that is illustration that helps fresh agents converge, not a pattern claim. The pattern survives if every illustration is rewritten.
-
-## Beyond the pattern (agent responsibilities)
-
-The pattern stops at the six invariants. Operational concerns are the agent's to handle, based on its environment and the shape of the task. Not exhaustive:
-
-- **Channel selection under ambiguity** -- when frontmatter and prose are both silent in autonomous mode, fall back to the wire-pinned conservative default; otherwise the agent decides which channel fits.
-- **Recipient resolution** -- when a send names no recipient, the agent defaults to self. When a team recipient is named, the agent reads the descriptor and resolves delivery (fan-out or shared-channel).
-- **Retry and failure semantics** -- interactive surfaces, autonomous logs-and-skips; the choreography is the agent's.
-- **Prefs-file parsing** -- how the agent reads YAML + prose is its own affair, provided the pinned fields are respected where present.
-- **Channel-specific competence** -- how to wire osascript, how to register a Slack app, how to get a Pushover user-key. Reach ships no channel knowledge; the agent figures it out at setup.
-- **In-session override interpretation** -- what counts as the user redirecting routing for this message vs setting a standing preference. The diff-quote discipline is pinned (see `references/security.md`); the interpretation is the agent's.
-- **Recipient lifetime inference** -- whether a recipient minted in-conversation is ephemeral or enduring. The agent decides from context.
-- **Partial delivery handling** -- when a multi-recipient send partially fails, the agent decides whether to retry failed recipients, surface the failure to the user, or both. The requirement is that per-recipient outcomes are known; the response is the agent's.
-
-These are not in the pattern because they have no single right answer. The agent decides, given its environment and the task.
-
-Anything else is implementation.
+Any specific shape a reference describes — a YAML field name, a directory layout, an env-var convention — is illustration to help fresh agents converge, not a pattern claim. The pattern survives if every illustration is rewritten. Channel-specific competence (wiring osascript, registering a Slack app, getting a Pushover key), in-session-override interpretation (diff-quote discipline is pinned — see `references/security.md`), lifetime inference, and partial-delivery response are all agent responsibilities — they have no single right answer.

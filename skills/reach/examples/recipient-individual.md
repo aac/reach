@@ -1,14 +1,6 @@
 # Individual recipient — ephemeral, in-session mint
 
-This is a reference recipient descriptor illustrating the *ephemeral individual*
-case: the agent mints a descriptor on-the-fly when the user says "send
-this to someone" and provides contact info. The descriptor lives at
-`~/.reach/recipients/<id>.md` — in this example, `~/.reach/recipients/alex.md`.
-
-The example illustrates the most common non-self recipient path: a one-off send
-to someone who isn't the user. The agent infers `lifetime: ephemeral`
-from context without asking. If the user reaches the same person again
-later, the agent may suggest promoting to `enduring`.
+The *ephemeral individual* case: the agent mints a descriptor on-the-fly when the user says "send this to someone" and provides contact info. Lives at `~/.reach/recipients/<id>.md` — here `~/.reach/recipients/alex.md`. The agent infers `lifetime: ephemeral` without asking; may suggest promoting to `enduring` on a repeat send.
 
 ---
 
@@ -47,39 +39,13 @@ urgent, email for routine").
 
 ## What this example shows
 
-- **Frontmatter.** The four required fields: `lifetime`, `kind`, `created_at`,
-  `created_via`. `kind: individual` is the default — it could be omitted and
-  the descriptor would still parse correctly, but explicit is clearer for a
-  reference example.
-
-- **Delivery: direct.** A list of (channel, handle) pairs. At send-time the
-  agent picks a channel from this list, guided by the recipient's per-recipient
-  preferences (empty here), the user's global preferences, and any
-  in-session override. The handle for the chosen channel substitutes into
-  `{recipient}` in that channel's call shape.
-
-- **Ephemeral lifetime.** The agent created this descriptor for a specific send.
-  After the send the agent may delete the file, retain it for potential
-  promotion, or leave cleanup to a later session. The descriptor does not
-  accumulate indefinitely — stale ephemeral cleanup is the agent's
-  responsibility, but the timing is not prescribed.
-
-- **In-session mint.** No setup conversation was needed. The user said
-  "text Alex at 555-0199 about the deploy" and the agent wrote the descriptor,
-  picked a channel, and sent — total interaction: 2–3 turns.
+- **Frontmatter** — the four required fields; `kind: individual` is the default (explicit here for clarity).
+- **Delivery: direct** — (channel, handle) pairs; the chosen channel's handle substitutes into `{recipient}`.
+- **Ephemeral lifetime** — created for one send; may be deleted, retained for promotion, or cleaned up later (timing not prescribed).
+- **In-session mint** — no setup conversation; "text Alex at 555-0199" -> descriptor written, channel picked, sent in 2-3 turns.
 
 ## What this example does NOT show
 
-- **Enduring lifetime.** An enduring descriptor looks identical except
-  `lifetime: enduring` in frontmatter. The behavioral difference: edits and
-  deletions of enduring descriptors require diff-quote confirmation. Enduring
-  descriptors are typically created during the setup workflow or promoted from
-  ephemeral.
-
-- **The `self` recipient.** `recipients/self.md` is a special case of an
-  enduring individual — the user's own contact handles. It is the default
-  recipient when no recipient is named in a send. Its delivery section lists the
-  user's own handles across all configured channels.
-
-- **Team recipients.** See `examples/recipient-team.md` for the team shape
-  (fan-out and shared-channel delivery modes).
+- **Enduring lifetime** — identical except `lifetime: enduring`; edits/deletions then require diff-quote confirmation.
+- **The `self` recipient** — an enduring individual holding the user's own handles; default when no recipient is named.
+- **Team recipients** — see `examples/recipient-team.md`.
