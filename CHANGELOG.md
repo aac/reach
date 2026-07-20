@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-07-19
+
+### Changed
+- **Skill reduction (−39% always-on body; −31% across all files).** `SKILL.md` cut from 4,419 to 2,713 words, with references and examples trimmed on their own merits — no behavior change intended or observed. The reduction was produced by an independent blind reducer and certified against released v0.4.0 by a frozen eval (30 candidate runs across 6 evals; every gateable assertion matched the source baseline, with a working deliberately-broken control proving the eval can fail). Every command, flag, wire format, and pinned path is preserved verbatim. Dogfooded live since 2026-07-16 with no regressions.
+- `.claude-plugin/marketplace.json` version re-synced (was left at 0.3.1 by the 0.4.0 release).
+
 ## [0.4.0] - 2026-07-11
 
 ### Added
