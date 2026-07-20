@@ -2,7 +2,7 @@
 
 `reach` is a pattern + skill that lets an agent page the user through whatever channels the user has set up — SMS, email, push, chat, anything — guided by preferences the user controls. Agents pick a channel (or several) and invoke via a standard channel-file shape; credentials stay out of agent context to the fullest extent possible.
 
-reach ships only the skill bundle: `SKILL.md`, six reference documents, and four examples (two reference channel files illustrating the credential modes, two reference recipient descriptors illustrating the recipient shapes). There is no binary, no CLI, no MCP server.
+reach ships only the skill bundle: `SKILL.md`, six reference documents, and five examples (three reference channel files illustrating the credential modes and the limited-channel ping+pointer case, two reference recipient descriptors illustrating the recipient shapes). There is no binary, no CLI, no MCP server.
 
 reach is in daily use and pre-v1: the on-disk format and skill content can still change between versions. The skill bundle is complete; the runtime registry is created by setup conversations on each machine.
 
@@ -71,6 +71,7 @@ The skill bundle under `skills/reach/`:
 | `skills/reach/references/security.md` | Security stance, trust position, the must-fix list, named-but-deferred items. |
 | `skills/reach/examples/channel-ambient-auth.md` | Reference channel file illustrating the ambient-auth credential mode (an already-authed CLI / environment). |
 | `skills/reach/examples/channel-credential-store.md` | Reference channel file illustrating the reach-managed credential-store fallback mode. |
+| `skills/reach/examples/channel-ping-pointer.md` | Reference channel file illustrating a limited channel — hard content ceiling, unhelpful click-through, no durability — and the ping + pointer split. |
 | `skills/reach/examples/recipient-individual.md` | Reference recipient descriptor — ephemeral individual, minted in-session for a one-off send. |
 | `skills/reach/examples/recipient-team.md` | Reference recipient descriptor — team recipient with fan-out and shared-channel delivery modes. |
 

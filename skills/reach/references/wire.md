@@ -66,6 +66,53 @@ osascript -e 'tell application "Messages" to send "build broke " to buddy "+1555
 
 -- trailing space and all. Channel authors wanting different behavior do that in their call-shape prose; the agent will not branch on payload presence.
 
+## Content limits
+
+**Declared in `## Capabilities`.** A channel file states three things a sending
+agent cannot discover at send time and must not guess:
+
+- **Ceiling** — how much content the channel delivers intact, and what happens
+  past it (truncated silently, split, rejected). Where there is no practical
+  ceiling, say that.
+- **Click-through** — whether the delivered thing opens anything when the
+  recipient acts on it, and *what it opens*. "Opens nothing" and "opens an
+  unrelated application" are different facts; both belong in the file.
+- **Durability** — whether the content is retrievable after the moment of
+  delivery (a message in a thread) or transient (a banner that disappears).
+
+**An undeclared ceiling is unknown, not unlimited.** A channel file that says
+nothing about length has not been measured. Treat the silence as a reason to
+keep content short, to prefer a channel that does declare a ceiling for
+anything long, and as a setup gap to fill the next time the channel is touched.
+
+**Checked at channel-selection time,** alongside credential-tier resolution.
+The agent compares what it is shipping against the selected channel's declared
+ceiling and click-through. Content over the ceiling means one of: select a
+different channel, or split into a ping and a pointer (below). Handing
+over-ceiling content to a channel that truncates silently is not acceptable —
+the recipient gets a cut-off message with no route to the rest, while the
+delivery log records a success.
+
+## Ping and pointer
+
+When the channel that fits the situation can only carry a short or transient
+notice, the send splits in two:
+
+- **The ping** — one short line under the ceiling: what happened, and where the
+  rest is. It stands on its own — useful even if the pointer is never followed.
+- **The pointer** — the full content, placed somewhere durable *before* the ping
+  goes out and named in the ping: a file path, a URL, or a message already
+  delivered over a channel that holds content.
+
+Pinned: the pointer resolves without the ping (content that exists only inside
+a truncating notice is not durable); the pointer exists before the ping is
+sent; and the ping names it in a form the recipient can act on from the notice
+alone — a path they can copy, a URL they can open. Where the channel supports a
+real click-through, point it at the pointer; where it doesn't, spell the
+pointer out in the text. A click-through that lands somewhere unrelated is
+worse than none, and is a defect to fix or record in the channel file rather
+than a quirk to live with.
+
 ## Recipient resolution
 
 **How `{recipient}` resolves.** Filled from the recipient descriptor's `## Delivery` section: the descriptor names one or more (channel, handle) pairs, and the handle matching the selected channel replaces `{recipient}`. A delivery section `[(imessage, +15555555555), (email, alice@example.com)]` resolves `{recipient}` to `+15555555555` over imessage, `alice@example.com` over email.

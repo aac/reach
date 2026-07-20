@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-07-20
+
+### Added
+- **Content-limit wire pin.** `references/wire.md` gains a "Content limits" section: a channel file's `## Capabilities` declares three things a sending agent can't discover at send time — the **ceiling** (how much content arrives intact, and what happens past it), the **click-through** (whether the delivered thing opens anything, and *what*), and **durability** (retrievable later, or transient). The agent checks them at channel-*selection* time, alongside credential-tier resolution: over-ceiling content selects a different channel or splits. Handing over-ceiling content to a channel that truncates silently is not acceptable — the recipient gets a cut-off message with no route to the rest while the delivery log records a success. An undeclared ceiling is **unknown, not unlimited**.
+- **Ping-and-pointer pin.** Companion `wire.md` section for channels that can only carry a short or transient notice: a short **ping** under the ceiling saying what happened and where the rest is, plus a durable **pointer** (file path, URL, or a message on a channel that holds content) written *before* the ping and named in it. Pinned: the pointer resolves without the ping, the pointer exists first, and the ping names it in a form the recipient can act on from the notice alone. A click-through that lands somewhere unrelated is worse than none.
+- `examples/channel-ping-pointer.md` — a third reference channel file, illustrating the limited-channel dimension (hard ceiling, dead-end click-through, no durability) the way the existing two illustrate the credential modes.
+
+### Changed
+- SKILL.md §5 (wire summary), §6 (channel shape), §10 step 4 (send flow), and §12 (examples) carry the content-limit check and the ping + pointer split.
+- `references/setup-workflow.md`: step 3 records limits in `## Capabilities`; step 4's test send is where they get **measured** — send something long enough to find the ceiling, click the delivered thing and confirm where it lands, note whether it's still retrievable a minute later.
+- Motivated by a live incident (2026-07-18): an unattended agent routed a long summary to a desktop-notification channel that truncated it silently, and its click-through opened the scripting host rather than the content. Both facts were discoverable at setup and neither was written down, so every agent rediscovered them the hard way — or didn't.
+
 ## [0.4.1] - 2026-07-19
 
 ### Changed

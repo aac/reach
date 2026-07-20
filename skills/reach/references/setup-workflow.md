@@ -46,11 +46,15 @@ If the user picks env / keychain, record the *reference* (env var name, keychain
 
 At `~/.reach/channels/<channel>.md`, using the pinned template (see `wire.md`): `## Channel`, `## Capabilities`, `## Credentials`, `## Call shape`, `## Notes`, in order. The `## Call shape` uses `{recipient}` (full surface `{message}`, `{payload}`, `{recipient}`); a self-only channel may hardcode the handle (SKILL.md §6), but default to `{recipient}` so it's multi-recipient-ready without rework.
 
+`## Capabilities` carries the channel's content limits — ceiling, click-through, durability (`wire.md`, "Content limits"). Write what you know at draft time and correct it from what step 4 actually shows; an unmeasured channel is a channel agents will over-fill later.
+
 Write atomically — temp file in the same directory (e.g. `~/.reach/channels/.<channel>.md.tmp`) then `mv` onto the final path — so a concurrent reader never sees a half-written file. Equivalents (`flock`, `os.rename` after a buffered write) are fine. Contents (capabilities phrasing, notes, `## Credentials` wording) are the agent's; the wire pins names and order, not contents.
 
 ### Step 4 — Send a test message
 
 Invoke the just-wired channel's call shape end-to-end (a literal "this is a test from reach"; text is convention, not contract) so any breakage surfaces before the channel is ready. Use the user's handle from `self` if it exists, else the handle given this conversation, else ask. Ask the user to confirm receipt; if not received, debug and re-test — setup does not end on an unconfirmed test.
+
+The test send is also where the channel's limits get measured, since the answers are cheap here and expensive later. Send something long enough to find the ceiling and ask what arrived — the whole thing, a truncation, a split? If the delivered thing looks clickable, ask the user to click it and say where it landed; a click-through that opens an unrelated application is a finding, not a detail to skip. Note whether the content is still retrievable a minute later. Record all three in `## Capabilities` before calling the channel ready.
 
 ### Step 5 — Done
 

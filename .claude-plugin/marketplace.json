@@ -8,7 +8,7 @@
       "name": "reach",
       "source": "./",
       "description": "Page or notify a recipient through a channel the user has configured — SMS, email, push, chat. The agent reads a per-user registry of channels and preferences, picks a channel per recipient, and delivers payloads of any shape (messages, URLs, files). Supports multi-recipient sends, team fan-out, and ephemeral recipients. Use when running autonomously and the recipient isn't at chat, or when a session needs to ship through a specific channel.",
-      "version": "0.4.1",
+      "version": "0.5.0",
       "author": {
         "name": "Andrew Cove"
       },

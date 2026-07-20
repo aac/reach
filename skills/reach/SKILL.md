@@ -2,7 +2,7 @@
 name: reach
 description: Use when an agent needs to deliver something to a person outside the current chat — a message, a notification, a link, a file — through a channel they actually use (SMS, email, push, chat, anything). The agent reads a per-user registry of channels, recipients, and preferences, picks a channel per recipient, and sends. Covers one recipient, several recipients, teams (fan-out or a shared channel), and one-off recipients minted on the spot. If no channel is set up yet, set one up with the user first. Use whenever someone should be told something and isn't reachable in the current chat — autonomous runs (cron, a recurring loop, dispatched orchestration, CI) where no one is at chat, or an interactive session that should route a message to a specific channel rather than the chat box. When a long-running or unattended job finishes and the user isn't at chat, notify proactively by default — don't wait to be told "let me know when it's done."
 metadata:
-  version: "0.4.1"
+  version: "0.5.0"
 ---
 
 # reach
@@ -60,6 +60,7 @@ Pieces pinned between fresh agents that must interoperate without coordinating (
 - **Required channel sections, in order.** `## Channel`, `## Capabilities`, `## Credentials`, `## Call shape`, `## Notes`. Names + order pinned; contents free-form.
 - **Payload contract.** Every send passes `(recipient?, message, payload?)`. Substitution surface is exactly `{message}`, `{payload}`, `{recipient}` — literal braces, no doubling, no `$` prefix. Absent fields substitute to the empty string.
 - **Default recipient.** No recipient named -> the `self` descriptor.
+- **Content limits.** `## Capabilities` declares the channel's ceiling, click-through behavior, and durability; the agent checks them at channel-*selection* time. Over-ceiling content goes to a different channel or splits into ping + pointer. Silent truncation is never acceptable; an undeclared ceiling is unknown, not unlimited.
 - **Credential resolution timing.** Tier resolved at channel-*selection*, never silent fall-through to the next tier.
 - **Setup probe order.** `which <channel-cli>` -> conventional env var -> OS keychain helper; first hit wins. Confirm storage location with the user before writing to `~/.reach/credentials`.
 - **Preferences frontmatter (advisory).** `quiet_hours` (timezone required), `blocker_channels`, `routine_channels`. Hints, not rules. **Prose wins on conflict.** Agent re-reads `preferences.md` and recipient descriptors fresh on every send.
@@ -103,7 +104,9 @@ Payload placement: put {payload} last so iMessage renders link previews correctl
 
 **Degenerate case: self-only channels.** When a channel will only ever reach one recipient (the user), the channel file CAN hardcode the handle in `## Call shape` and skip the `{recipient}` token until a second person needs reaching over it.
 
-Two reference channels in `examples/` illustrate the two credential modes.
+**Limited channels: ping + pointer.** `## Capabilities` records the channel's ceiling, what a click-through opens (including "nothing", or "an unrelated app"), and whether the content is durable or transient. Content that doesn't fit routes to another channel, or splits: a short ping under the ceiling plus a durable pointer — a file path, a URL, or a message on a channel that holds content — written *before* the ping and named in it. See `references/wire.md` ("Content limits", "Ping and pointer").
+
+Reference channels in `examples/` illustrate the two credential modes and the limited-channel case.
 
 ## 7. Recipient descriptors
 
@@ -162,7 +165,7 @@ The spine, autonomous or interactive:
 1. **Agent has something to ship.**
 2. **Reads the registry fresh** — channels dir, recipients dir, `preferences.md`, `environment.md`; no caching across sends.
 3. **Resolves the recipient** — explicit, or default `self`. For teams, resolves fan-out or shared-channel from the descriptor.
-4. **Picks a channel per recipient** using frontmatter + prose + per-recipient preferences + any in-session override. Only channels that exist in `~/.reach/channels/` and passed a test send are candidates; a missing desired channel means fall back or run setup — no improvised sends. If both frontmatter and prose are silent in autonomous mode, use the conservative default (lowest-friction tested channel + `[reach: no preference applied]` tag).
+4. **Picks a channel per recipient** using frontmatter + prose + per-recipient preferences + any in-session override. Only channels that exist in `~/.reach/channels/` and passed a test send are candidates; a missing desired channel means fall back or run setup — no improvised sends. If both frontmatter and prose are silent in autonomous mode, use the conservative default (lowest-friction tested channel + `[reach: no preference applied]` tag). **Then check the content against the channel's declared ceiling and click-through** — over-ceiling content selects a different channel or splits into ping + pointer (§6).
 5. **Channel selected -> credential tier resolved** (ambient -> conventional env -> reach-managed) **at selection time**. Never silent fall-through.
 6. **Invoke the call shape with `(recipient, message, payload?)`,** substituting `{message}`, `{payload}`, `{recipient}` literally; absent fields -> empty string.
 7. **Multi-recipient / team: iterate, report per-recipient outcomes.** Silent partial failure is unacceptable; reporting shape is the agent's.
@@ -192,10 +195,11 @@ No prescribed retry count or fallback ladder. What's fixed: failures surface, th
 
 ## 12. Reference examples
 
-Two channel files and two recipient descriptors ship in `examples/`, illustrating the two credential modes and two recipient shapes. Not normative — convergence on the pinned wire is the conformance bar; divergence on phrasing/notes/call-shape style is signal of validation.
+Three channel files and two recipient descriptors ship in `examples/`, illustrating the two credential modes, the limited-channel case, and two recipient shapes. Not normative — convergence on the pinned wire is the conformance bar; divergence on phrasing/notes/call-shape style is signal of validation.
 
 - `examples/channel-ambient-auth.md` — osascript-iMessage, ambient credential mode (degenerate self-only case shown).
 - `examples/channel-credential-store.md` — Pushover, reach-managed credential mode.
+- `examples/channel-ping-pointer.md` — a desktop-notification channel: a hard ceiling, a click-through that needs verifying, and the ping + pointer split.
 - `examples/recipient-individual.md` — ephemeral individual, minted in-session.
 - `examples/recipient-team.md` — team recipient, both delivery modes (fan-out and shared-channel).
 
