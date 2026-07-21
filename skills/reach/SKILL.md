@@ -60,7 +60,7 @@ Pieces pinned between fresh agents that must interoperate without coordinating (
 - **Required channel sections, in order.** `## Channel`, `## Capabilities`, `## Credentials`, `## Call shape`, `## Notes`. Names + order pinned; contents free-form.
 - **Payload contract.** Every send passes `(recipient?, message, payload?)`. Substitution surface is exactly `{message}`, `{payload}`, `{recipient}` — literal braces, no doubling, no `$` prefix. Absent fields substitute to the empty string.
 - **Default recipient.** No recipient named -> the `self` descriptor.
-- **Content limits.** `## Capabilities` declares the channel's ceiling, click-through behavior, and durability; the agent checks them at channel-*selection* time. Over-ceiling content goes to a different channel or splits into ping + pointer. Silent truncation is never acceptable; an undeclared ceiling is unknown, not unlimited.
+- **Content limits.** `## Capabilities` declares the channel's ceiling, click-through behavior, and durability; the agent checks them at channel-*selection* time. Over-ceiling content goes first to a channel that can carry it whole (a durable, self-alerting one needs no ping at all); only when none fits does it split into ping + pointer. Silent truncation is never acceptable; an undeclared ceiling is unknown, not unlimited.
 - **Credential resolution timing.** Tier resolved at channel-*selection*, never silent fall-through to the next tier.
 - **Setup probe order.** `which <channel-cli>` -> conventional env var -> OS keychain helper; first hit wins. Confirm storage location with the user before writing to `~/.reach/credentials`.
 - **Preferences frontmatter (advisory).** `quiet_hours` (timezone required), `blocker_channels`, `routine_channels`. Hints, not rules. **Prose wins on conflict.** Agent re-reads `preferences.md` and recipient descriptors fresh on every send.
@@ -104,7 +104,7 @@ Payload placement: put {payload} last so iMessage renders link previews correctl
 
 **Degenerate case: self-only channels.** When a channel will only ever reach one recipient (the user), the channel file CAN hardcode the handle in `## Call shape` and skip the `{recipient}` token until a second person needs reaching over it.
 
-**Limited channels: ping + pointer.** `## Capabilities` records the channel's ceiling, what a click-through opens (including "nothing", or "an unrelated app"), and whether the content is durable or transient. Content that doesn't fit routes to another channel, or splits: a short ping under the ceiling plus a durable pointer — a file path, a URL, or a message on a channel that holds content — written *before* the ping and named in it. See `references/wire.md` ("Content limits", "Ping and pointer").
+**Limited channels: ping + pointer.** `## Capabilities` records the channel's ceiling, what a click-through opens (including "nothing", or "an unrelated app"), and whether the content is durable or transient. Content that doesn't fit routes first to a channel that can carry it whole — one that is durable and alerts on its own (a chat thread, say) needs no ping at all. Only when no carrying channel fits does the send split: a short ping under the ceiling plus a durable pointer — a file path, a URL, or a message on a channel that holds content — written *before* the ping and named in it. See `references/wire.md` ("Content limits", "Ping and pointer").
 
 Reference channels in `examples/` illustrate the two credential modes and the limited-channel case.
 

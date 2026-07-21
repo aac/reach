@@ -95,8 +95,16 @@ delivery log records a success.
 
 ## Ping and pointer
 
-When the channel that fits the situation can only carry a short or transient
-notice, the send splits in two:
+The split is the fallback, not the first choice. If a tested channel can carry
+the whole content, holds it durably, and alerts the recipient on its own — a
+chat thread such as iMessage typically does all three — send the whole content
+there and skip the ping entirely. A notice on one channel pointing at a message
+on another is two sends doing a job one channel could do. Reserve the split for
+when no carrying channel fits the recipient or the moment, or the content
+already lives at a file or URL by nature.
+
+When the send does fall to a channel that can only carry a short or transient
+notice, it splits in two:
 
 - **The ping** — one short line under the ceiling: what happened, and where the
   rest is. It stands on its own — useful even if the pointer is never followed.
