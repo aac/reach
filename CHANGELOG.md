@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-07-22
+
+### Added
+- **Sender-identity wire pin (opt-in).** `references/wire.md` gains a "Sender identity" section: a registry MAY declare one short **sender label** naming the machine/instance it belongs to, conventionally in `environment.md` under a `## Sender identity` section. When set, the agent prefixes the label onto the composed `message` (e.g. `[laptop] `) for channels whose transport doesn't itself convey which machine sent — a shared account every machine sends as (iMessage on one Apple ID, a shared mailbox). Channels that already identify the sender skip it (a per-machine push app token, a distinct bot account, a local-desktop notifier read at the machine itself). **Unset = exactly current behavior** — no label, no transform, byte-for-byte unchanged sends; no hostname is auto-derived. The label is message content, **not a fourth substitution token** — the pinned surface stays `{message}`, `{payload}`, `{recipient}`, and channel files need no change.
+- `examples/environment.md` — a reference environment file (the first shipped example of this registry element), showing the discovered-channels record and an optional `## Sender identity` label.
+
+### Changed
+- SKILL.md §5 (wire summary), §9 (environment file creation), §10 step 6 (send flow), and §12 (examples) carry the opt-in sender label.
+- `references/setup-workflow.md` (environment file creation) and `references/pattern.md` (the "Environment file" term) note the optional sender label; setup records *which* channels carry it at setup time, since the send-time agent can't rediscover how the accounts are wired.
+- Motivated by a live case (2026-07-22): two machines both texting the owner via iMessage produced two unlabeled threads with no way to tell which machine sent. Both local registries had already grown a hand-written `## Sender identity` section as a prototype; this lands the generic mechanism. (act-1a2a73)
+
 ## [0.5.0] - 2026-07-20
 
 ### Added

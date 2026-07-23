@@ -88,6 +88,23 @@ Not channel setup — no ambient probe, no credential acquisition, no 5-step spi
 
 After channel setup, the agent writes/updates `~/.reach/environment.md`, implementing the setup-time discovery / execution-time recall split — discover channels, tools, and credential locations once, recall at send time without re-scanning. Records: available channels and their auth mode; CLI tools with resolved paths; credential locations (keychain entry names, env var names, file paths — never the credentials). Written atomically with `chmod 600`, first at initial setup and updated (with `generated_at`) on each channel addition, entries not affected staying in place. Role covered in SKILL.md §9 and §10.
 
+### Optional: the sender label
+
+When this machine is one of several that send through the *same* channel account — two Macs whose iMessage both leaves as the owner's one Apple ID, a shared mailbox — the recipient can't tell which machine sent. The environment file MAY carry a `## Sender identity` section naming this machine so sends can be labeled. It's a setup-time decision because *which* channels need the label depends on how the accounts are wired — a fact the send-time agent can't rediscover.
+
+Record two things in the section: the short label itself, and which channels carry it versus skip it. Channels whose transport doesn't convey the sending instance (a shared account) carry the prefix; channels that already identify the sender (a per-machine push app token, a distinct bot account, a local-desktop notifier read at the machine itself) skip it. A registry with no `## Sender identity` section is the default — no label, no prefix, exactly current behavior. The wire mechanics (message-content prefix, not a substitution token) are pinned in `wire.md`, "Sender identity"; a generic example is in `examples/environment.md`.
+
+```markdown
+## Sender identity
+
+This machine's sender label is **`laptop`**. More than one machine sends
+through the same accounts, so on channels where the transport doesn't convey
+which machine sent — iMessage (every Mac sends as the one shared Apple ID) —
+prefix the message with `[laptop] `. Channels that already identify the sending
+instance skip the prefix: a per-machine Pushover app token carries its own app
+name; a macOS notification appears only on this machine's own desktop.
+```
+
 ---
 
 ## Sample setup conversation (first channel + recipient + environment)

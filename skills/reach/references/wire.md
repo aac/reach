@@ -66,6 +66,46 @@ osascript -e 'tell application "Messages" to send "build broke " to buddy "+1555
 
 -- trailing space and all. Channel authors wanting different behavior do that in their call-shape prose; the agent will not branch on payload presence.
 
+## Sender identity (opt-in)
+
+**The gap.** When several machines send through the *same* channel account --
+two Macs whose iMessage both leaves as the owner's one Apple ID, a shared SMTP
+mailbox -- the recipient can't tell which machine a message came from, and
+depending on account aliasing the messages may even split across threads with no
+label. The transport carries no sender-instance information.
+
+**The label.** A registry MAY declare one short **sender label** naming the
+machine or instance this registry belongs to. The registry is per-machine, so
+there is one label per registry. Its conventional home is the environment file
+(`~/.reach/environment.md`, a `## Sender identity` section) -- the machine-scoped
+record, beside available channels and credential locations. It is *not* a routing
+preference and does not belong in `preferences.md`.
+
+**Unset = exactly current behavior.** No label declared -> no transform -> sends
+are byte-for-byte what they are today. The feature is opt-in; no hostname is
+auto-derived. It adds nothing until a label is written.
+
+**When set, prefix the message on channels the transport doesn't self-identify.**
+The agent prepends the label to the composed `message` -- a short prefix such as
+`[laptop] ` -- for channels whose transport does *not* itself convey which
+instance sent: a shared account every machine sends as (iMessage on one Apple ID,
+a shared mailbox). Channels that already carry a distinct sender identity skip it
+-- a per-machine bot account, a per-machine push app token, a CLI that stamps its
+own instance, a local-desktop notifier the recipient reads at the machine itself.
+Which channels need the prefix is a property of how the account is wired, a
+setup-time fact; the `## Sender identity` declaration records it once (which
+channels carry the label, which skip it) rather than the send-time agent
+rediscovering it.
+
+**It is message content, not a fourth substitution token.** The label is folded
+into the `message` value the agent composes, before substitution; the pinned
+surface stays exactly `{message}`, `{payload}`, `{recipient}`. Put the label on
+the human-readable text, never `{payload}` -- a label wedged into a URL payload
+breaks link previews. Channel files need no change; the transform lives entirely
+in how the sending agent composes the message. The exact rendering (`[laptop] `
+vs. another form) is the agent's -- each machine labels its own sends for a human
+reader, so no cross-machine format agreement is needed.
+
 ## Content limits
 
 **Declared in `## Capabilities`.** A channel file states three things a sending

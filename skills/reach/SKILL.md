@@ -2,7 +2,7 @@
 name: reach
 description: Use when an agent needs to deliver something to a person outside the current chat — a message, a notification, a link, a file — through a channel they actually use (SMS, email, push, chat, anything). The agent reads a per-user registry of channels, recipients, and preferences, picks a channel per recipient, and sends. Covers one recipient, several recipients, teams (fan-out or a shared channel), and one-off recipients minted on the spot. If no channel is set up yet, set one up with the user first. Use whenever someone should be told something and isn't reachable in the current chat — autonomous runs (cron, a recurring loop, dispatched orchestration, CI) where no one is at chat, or an interactive session that should route a message to a specific channel rather than the chat box. When a long-running or unattended job finishes and the user isn't at chat, notify proactively by default — don't wait to be told "let me know when it's done."
 metadata:
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 # reach
@@ -62,6 +62,7 @@ Pieces pinned between fresh agents that must interoperate without coordinating (
 - **Default recipient.** No recipient named -> the `self` descriptor.
 - **Content limits.** `## Capabilities` declares the channel's ceiling, click-through behavior, and durability; the agent checks them at channel-*selection* time. Over-ceiling content goes first to a channel that can carry it whole (a durable, self-alerting one needs no ping at all); only when none fits does it split into ping + pointer. Silent truncation is never acceptable; an undeclared ceiling is unknown, not unlimited.
 - **Credential resolution timing.** Tier resolved at channel-*selection*, never silent fall-through to the next tier.
+- **Sender identity (opt-in).** A registry may declare one sender label (conventionally in `environment.md`, a `## Sender identity` section). When set, the agent prefixes it onto the message for channels whose transport doesn't itself identify the sending machine (shared account: iMessage on one Apple ID); channels with inherent sender identity skip it. Unset = exactly current behavior.
 - **Setup probe order.** `which <channel-cli>` -> conventional env var -> OS keychain helper; first hit wins. Confirm storage location with the user before writing to `~/.reach/credentials`.
 - **Preferences frontmatter (advisory).** `quiet_hours` (timezone required), `blocker_channels`, `routine_channels`. Hints, not rules. **Prose wins on conflict.** Agent re-reads `preferences.md` and recipient descriptors fresh on every send.
 - **Conservative default (autonomous).** Fires when **both** frontmatter and prose are silent — lowest-friction tested channel (default order `email > push > SMS`) plus the tag `[reach: no preference applied — say if you'd like this routed differently]`.
@@ -154,7 +155,7 @@ Setup is always interactive — no autonomous setup of a new channel. Three conc
 
 **Recipient creation** — conversational (2-3 turns), no formal steps. During setup the agent creates `~/.reach/recipients/self.md`. In-session, "send this to X" mints an ephemeral recipient on the fly. No test send required.
 
-**Environment file creation** — after channel setup, the agent writes/updates `~/.reach/environment.md` recording available channels, tools on PATH, and credential locations (never contents), so sends never re-scan.
+**Environment file creation** — after channel setup, the agent writes/updates `~/.reach/environment.md` recording available channels, tools on PATH, and credential locations (never contents), so sends never re-scan. When more than one machine sends through the same channel account, it MAY also carry an optional **sender label** in a `## Sender identity` section — see §10 step 6 and `references/wire.md`.
 
 Full walk-through and sample conversations in `references/setup-workflow.md`.
 
@@ -167,7 +168,7 @@ The spine, autonomous or interactive:
 3. **Resolves the recipient** — explicit, or default `self`. For teams, resolves fan-out or shared-channel from the descriptor.
 4. **Picks a channel per recipient** using frontmatter + prose + per-recipient preferences + any in-session override. Only channels that exist in `~/.reach/channels/` and passed a test send are candidates; a missing desired channel means fall back or run setup — no improvised sends. If both frontmatter and prose are silent in autonomous mode, use the conservative default (lowest-friction tested channel + `[reach: no preference applied]` tag). **Then check the content against the channel's declared ceiling and click-through** — over-ceiling content selects a different channel or splits into ping + pointer (§6).
 5. **Channel selected -> credential tier resolved** (ambient -> conventional env -> reach-managed) **at selection time**. Never silent fall-through.
-6. **Invoke the call shape with `(recipient, message, payload?)`,** substituting `{message}`, `{payload}`, `{recipient}` literally; absent fields -> empty string.
+6. **Invoke the call shape with `(recipient, message, payload?)`,** substituting `{message}`, `{payload}`, `{recipient}` literally; absent fields -> empty string. If the registry declares a sender label (§9) and the selected channel's transport doesn't itself identify the sending machine, prefix the label onto the composed `message` first — it's message content, not a fourth token; unset = no change (`references/wire.md`, "Sender identity").
 7. **Multi-recipient / team: iterate, report per-recipient outcomes.** Silent partial failure is unacceptable; reporting shape is the agent's.
 8. **Prefs-edit promotion: diff-quote discipline.** Quote the proposed diff before appending to `preferences.md` — not "got it, added that."
 
@@ -202,6 +203,7 @@ Three channel files and two recipient descriptors ship in `examples/`, illustrat
 - `examples/channel-ping-pointer.md` — a desktop-notification channel: a hard ceiling, a click-through that needs verifying, and the ping + pointer split.
 - `examples/recipient-individual.md` — ephemeral individual, minted in-session.
 - `examples/recipient-team.md` — team recipient, both delivery modes (fan-out and shared-channel).
+- `examples/environment.md` — a reference environment file: the discovered-channels record plus an optional `## Sender identity` label (the opt-in sender-identity feature).
 
 An agent should be able to build a third channel from the pattern alone; adding one "to be complete" defeats the substrate-agnostic test.
 
