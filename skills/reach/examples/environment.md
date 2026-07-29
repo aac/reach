@@ -18,7 +18,7 @@
 This machine's sender label is **`laptop`**. More than one machine sends through
 the same accounts, so on channels where the transport itself doesn't convey which
 machine sent — iMessage (every Mac sends as the one shared Apple ID) — the agent
-prefixes the message with `[laptop] `. Channels that already identify the sending
+prefixes the message with `[laptop]` and a space. Channels that already identify the sending
 instance skip the prefix: a per-machine Pushover app token carries its own app
 name, and a macOS notification appears only on this machine's own desktop.
 

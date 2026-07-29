@@ -87,7 +87,7 @@ auto-derived. It adds nothing until a label is written.
 
 **When set, prefix the message on channels the transport doesn't self-identify.**
 The agent prepends the label to the composed `message` -- a short prefix such as
-`[laptop] ` -- for channels whose transport does *not* itself convey which
+`[laptop]` followed by a space -- for channels whose transport does *not* itself convey which
 instance sent: a shared account every machine sends as (iMessage on one Apple ID,
 a shared mailbox). Channels that already carry a distinct sender identity skip it
 -- a per-machine bot account, a per-machine push app token, a CLI that stamps its
@@ -102,8 +102,8 @@ into the `message` value the agent composes, before substitution; the pinned
 surface stays exactly `{message}`, `{payload}`, `{recipient}`. Put the label on
 the human-readable text, never `{payload}` -- a label wedged into a URL payload
 breaks link previews. Channel files need no change; the transform lives entirely
-in how the sending agent composes the message. The exact rendering (`[laptop] `
-vs. another form) is the agent's -- each machine labels its own sends for a human
+in how the sending agent composes the message. The exact rendering (`[laptop]`
+plus a space vs. another form) is the agent's -- each machine labels its own sends for a human
 reader, so no cross-machine format agreement is needed.
 
 ## Content limits
