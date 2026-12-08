@@ -1,6 +1,14 @@
 ---
 name: reach
-description: Use when an agent needs to deliver something to a person outside the current chat — a message, a notification, a link, a file — through a channel they actually use (SMS, email, push, chat, anything). The agent reads a per-user registry of channels, recipients, and preferences, picks a channel per recipient, and sends. Covers one recipient, several recipients, teams (fan-out or a shared channel), and one-off recipients minted on the spot. If no channel is set up yet, set one up with the user first. Use whenever someone should be told something and isn't reachable in the current chat — autonomous runs (cron, a recurring loop, dispatched orchestration, CI) where no one is at chat, or an interactive session that should route a message to a specific channel rather than the chat box. When a long-running or unattended job finishes and the user isn't at chat, notify proactively by default — don't wait to be told "let me know when it's done."
+description: >
+  Use when an agent needs to deliver a message, notification, link, or file to
+  a person outside the current chat, through a channel they actually use: SMS,
+  email, push, chat. Covers one or many recipients, teams, and
+  one-offs; if no channel is set up yet, set one up with the user first. Use
+  whenever someone should be told something and isn't in this chat: autonomous
+  runs (cron, a recurring loop, dispatched orchestration, CI), or a session
+  routing a message to a specific channel. When an unattended job finishes,
+  notify proactively; don't wait for "let me know when it's done."
 metadata:
   version: "0.6.0"
 ---
